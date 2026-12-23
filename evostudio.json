@@ -16,9 +16,9 @@
       "path": "extensions/mecanum.extension.json",
       "kind": "extension",
       "name": "Mecanum drive",
-      "about": "Move a robot with four mecanum wheels in any direction: forward, sideways, diagonally and turning. Not tested on a real robot yet.",
-      "version": "1069b5eb1fde22fb720d32135be023fbe7ae44be",
-      "size": 4097
+      "about": "Four mecanum wheels driven like a DriveBase: set the base up once, then move in any direction, turn, or drive at mixed speeds. Not tested on a real robot yet.",
+      "version": "30edf73f484067453fc79ad0abb382b7a0853467",
+      "size": 7313
     }
   ]
 }

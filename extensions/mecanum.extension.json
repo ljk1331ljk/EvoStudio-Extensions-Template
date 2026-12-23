@@ -3,62 +3,205 @@
   "id": "mecanum",
   "info": {
     "name": "Mecanum drive",
-    "about": "Move a robot with four mecanum wheels in any direction: forward, sideways, diagonally and turning. Not tested on a real robot yet.",
+    "about": "Four mecanum wheels driven like a DriveBase: set the base up once, then move in any direction, turn, or drive at mixed speeds. Not tested on a real robot yet.",
     "author": "EvoIDE",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "colour": "#00897B"
   },
-  "targets": ["spike-pb", "ev3-pb"],
-  "setup": "def _mecanum_factors(forward, strafe, turn):\n    # Wheel order: front left, front right, back left, back right. Positive = the wheel rolls forward.\n    return [forward + strafe + turn, forward - strafe - turn, forward - strafe + turn, forward + strafe - turn]\n\n\ndef mecanum_run(fl, fr, bl, br, forward, strafe, turn):\n    for motor, speed in zip((fl, fr, bl, br), _mecanum_factors(forward, strafe, turn)):\n        motor.run(speed)\n\n\ndef mecanum_start(fl, fr, bl, br, forward, strafe, turn, degrees, speed):\n    factors = _mecanum_factors(forward, strafe, turn)\n    top = max(abs(f) for f in factors)\n    if top == 0:\n        return\n    for motor, f in zip((fl, fr, bl, br), factors):\n        if f:\n            motor.run_angle(speed * abs(f) / top, degrees * f / top, wait=False)\n\n\ndef mecanum_done(fl, fr, bl, br):\n    return fl.done() and fr.done() and bl.done() and br.done()\n",
+  "targets": [
+    "spike-pb",
+    "ev3-pb"
+  ],
+  "imports": [
+    "import math"
+  ],
+  "setup": "class MecanumBase:\n    \"\"\"Four mecanum wheels: front left, front right, back left, back right.\n    A positive speed must roll each wheel forward (flip a motor's direction if it does not).\"\"\"\n\n    def __init__(self, front_left, front_right, back_left, back_right, wheel_diameter=60, track=120, wheel_base=100):\n        self.motors = (front_left, front_right, back_left, back_right)\n        self.deg_per_mm = 360 / (math.pi * wheel_diameter)\n        self.radius = (track + wheel_base) / 2  # mm from the middle to a wheel, measured along the two axes\n\n    def _factors(self, forward, sideways, turn):\n        # What each wheel does for a push forward, sideways (right is positive) and turning right.\n        return [forward + sideways + turn, forward - sideways - turn, forward - sideways + turn, forward + sideways - turn]\n\n    def drive(self, forward, sideways, turn):\n        # mm/s, mm/s, deg/s. Keeps going until another block changes it.\n        turn_mm = math.radians(turn) * self.radius\n        for motor, f in zip(self.motors, self._factors(forward, sideways, turn_mm)):\n            motor.run(f * self.deg_per_mm)\n\n    def move_start(self, forward, sideways, distance, speed):\n        # (forward, sideways) is the direction; distance in mm along it; speed in mm/s.\n        size = math.sqrt(forward * forward + sideways * sideways)\n        if size == 0:\n            return\n        for motor, f in zip(self.motors, self._factors(forward / size, sideways / size, 0)):\n            if f:\n                motor.run_angle(abs(f) * speed * self.deg_per_mm, f * distance * self.deg_per_mm, wait=False)\n\n    def turn_start(self, angle, speed):\n        # Degrees (right is positive) at deg/s.\n        for motor, f in zip(self.motors, self._factors(0, 0, 1)):\n            motor.run_angle(math.radians(speed) * self.radius * self.deg_per_mm, f * math.radians(angle) * self.radius * self.deg_per_mm, wait=False)\n\n    def done(self):\n        return all(motor.done() for motor in self.motors)\n\n    def stop_wheels(self, how):\n        for motor in self.motors:\n            getattr(motor, how)()\n",
   "blocks": [
+    {
+      "id": "new_base",
+      "shape": "stack",
+      "message": "%NAME mecanum base front left %FL front right %FR back left %BL back right %BR wheel diameter %DIAMETER mm track %TRACK mm wheel base %BASE mm",
+      "args": {
+        "NAME": {
+          "type": "object",
+          "class": "MecanumBase",
+          "new": true
+        },
+        "FL": {
+          "type": "object",
+          "class": "Motor"
+        },
+        "FR": {
+          "type": "object",
+          "class": "Motor"
+        },
+        "BL": {
+          "type": "object",
+          "class": "Motor"
+        },
+        "BR": {
+          "type": "object",
+          "class": "Motor"
+        },
+        "DIAMETER": {
+          "type": "number",
+          "default": 60
+        },
+        "TRACK": {
+          "type": "number",
+          "default": 120
+        },
+        "BASE": {
+          "type": "number",
+          "default": 100
+        }
+      },
+      "python": "MecanumBase({FL}, {FR}, {BL}, {BR}, {DIAMETER}, {TRACK}, {BASE})",
+      "tooltip": "Sets up the four wheels. Track is the distance between the left and right wheels, wheel base between the front and back wheels, both in mm."
+    },
     {
       "id": "move",
       "shape": "stack",
-      "message": "mecanum move %DIRECTION by %DEGREES degrees of wheel turn at %SPEED deg/s; front left %FL front right %FR back left %BL back right %BR",
+      "message": "%OBJ move %DIRECTION %DISTANCE mm at %SPEED mm/s",
       "args": {
-        "DIRECTION": { "type": "dropdown", "options": [
-          ["forward", "1, 0, 0"], ["backward", "-1, 0, 0"], ["sideways right", "0, 1, 0"], ["sideways left", "0, -1, 0"],
-          ["diagonal forward right", "1, 1, 0"], ["diagonal forward left", "1, -1, 0"],
-          ["diagonal backward right", "-1, 1, 0"], ["diagonal backward left", "-1, -1, 0"],
-          ["turn right", "0, 0, 1"], ["turn left", "0, 0, -1"] ] },
-        "DEGREES": { "type": "number", "default": 360 },
-        "SPEED": { "type": "number", "default": 300 },
-        "FL": { "type": "object", "class": "Motor" },
-        "FR": { "type": "object", "class": "Motor" },
-        "BL": { "type": "object", "class": "Motor" },
-        "BR": { "type": "object", "class": "Motor" }
+        "OBJ": {
+          "type": "object",
+          "class": "MecanumBase"
+        },
+        "DIRECTION": {
+          "type": "dropdown",
+          "options": [
+            [
+              "forward",
+              "1, 0"
+            ],
+            [
+              "backward",
+              "-1, 0"
+            ],
+            [
+              "sideways right",
+              "0, 1"
+            ],
+            [
+              "sideways left",
+              "0, -1"
+            ],
+            [
+              "diagonal forward right",
+              "1, 1"
+            ],
+            [
+              "diagonal forward left",
+              "1, -1"
+            ],
+            [
+              "diagonal backward right",
+              "-1, 1"
+            ],
+            [
+              "diagonal backward left",
+              "-1, -1"
+            ]
+          ]
+        },
+        "DISTANCE": {
+          "type": "number",
+          "default": 200
+        },
+        "SPEED": {
+          "type": "number",
+          "default": 100
+        }
       },
-      "python": "mecanum_start({FL}, {FR}, {BL}, {BR}, {DIRECTION}, {DEGREES}, {SPEED})\nwhile not mecanum_done({FL}, {FR}, {BL}, {BR}):\n    {await}wait(10)\n",
-      "tooltip": "Runs the four wheels together so the robot moves in the chosen direction, and waits until it has arrived. Give the wheels' motors such that a positive speed rolls each wheel forward."
+      "python": "{OBJ}.move_start({DIRECTION}, {DISTANCE}, {SPEED})\nwhile not {OBJ}.done():\n    {await}wait(10)\n"
+    },
+    {
+      "id": "turn",
+      "shape": "stack",
+      "message": "%OBJ turn %SIDE %ANGLE degrees at %SPEED deg/s",
+      "args": {
+        "OBJ": {
+          "type": "object",
+          "class": "MecanumBase"
+        },
+        "SIDE": {
+          "type": "dropdown",
+          "options": [
+            [
+              "right",
+              "1"
+            ],
+            [
+              "left",
+              "-1"
+            ]
+          ]
+        },
+        "ANGLE": {
+          "type": "number",
+          "default": 90
+        },
+        "SPEED": {
+          "type": "number",
+          "default": 90
+        }
+      },
+      "python": "{OBJ}.turn_start({SIDE} * {ANGLE}, {SPEED})\nwhile not {OBJ}.done():\n    {await}wait(10)\n"
     },
     {
       "id": "drive",
       "shape": "stack",
-      "message": "mecanum drive forward %FORWARD sideways right %STRAFE turn right %TURN deg/s; front left %FL front right %FR back left %BL back right %BR",
+      "message": "%OBJ drive forward %FORWARD mm/s sideways right %SIDEWAYS mm/s turn right %TURN deg/s",
       "args": {
-        "FORWARD": { "type": "number", "default": 300 },
-        "STRAFE": { "type": "number", "default": 0 },
-        "TURN": { "type": "number", "default": 0 },
-        "FL": { "type": "object", "class": "Motor" },
-        "FR": { "type": "object", "class": "Motor" },
-        "BL": { "type": "object", "class": "Motor" },
-        "BR": { "type": "object", "class": "Motor" }
+        "OBJ": {
+          "type": "object",
+          "class": "MecanumBase"
+        },
+        "FORWARD": {
+          "type": "number",
+          "default": 100
+        },
+        "SIDEWAYS": {
+          "type": "number",
+          "default": 0
+        },
+        "TURN": {
+          "type": "number",
+          "default": 0
+        }
       },
-      "python": "mecanum_run({FL}, {FR}, {BL}, {BR}, {FORWARD}, {STRAFE}, {TURN})\n",
-      "tooltip": "Starts the wheels and carries on with the next block. The three numbers add up per wheel, in deg/s; negative goes backward, left or counterclockwise."
+      "python": "{OBJ}.drive({FORWARD}, {SIDEWAYS}, {TURN})\n",
+      "tooltip": "Starts the wheels and carries on with the next block. Negative numbers go backward, left or counterclockwise."
     },
     {
       "id": "stop",
       "shape": "stack",
-      "message": "mecanum %HOW the wheels; front left %FL front right %FR back left %BL back right %BR",
+      "message": "%OBJ %HOW the wheels",
       "args": {
-        "HOW": { "type": "dropdown", "options": [["stop", "stop"], ["brake", "brake"], ["hold", "hold"]] },
-        "FL": { "type": "object", "class": "Motor" },
-        "FR": { "type": "object", "class": "Motor" },
-        "BL": { "type": "object", "class": "Motor" },
-        "BR": { "type": "object", "class": "Motor" }
+        "OBJ": {
+          "type": "object",
+          "class": "MecanumBase"
+        },
+        "HOW": {
+          "type": "dropdown",
+          "options": [
+            [
+              "stop",
+              "stop"
+            ],
+            [
+              "brake",
+              "brake"
+            ],
+            [
+              "hold",
+              "hold"
+            ]
+          ]
+        }
       },
-      "python": "{FL}.{HOW}()\n{FR}.{HOW}()\n{BL}.{HOW}()\n{BR}.{HOW}()\n"
+      "python": "{OBJ}.stop_wheels('{HOW}')\n"
     }
   ]
 }
