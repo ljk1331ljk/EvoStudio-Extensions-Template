@@ -97,3 +97,11 @@ for _ in range({TIMES}):
 
 In EvoIDE, open **Extensions › Add from a file…**, build a program with the blocks and look at *View generated code*.
 The checker names the block and the field that is wrong ("block 2 "open": the argument SPEED is never used in "python"").
+
+## Controller (needs an EvoIDE version that has the Controller window)
+
+`"controller": true` at the top of the file adds a 🎮 Controller button where students build a controller (buttons,
+joysticks, sliders, displays). An argument `{ "type": "control", "kind": "button" }` (kind: `button`, `stick`,
+`slider`, `display` or `any`) is a menu of the controls they built; `{NAME}` is the control's name as a Python text.
+The app sends `name=value` lines to the running program's input (`stdin`); see `extensions/controller.extension.json`
+for the Python that reads them. Not tested on a real hub yet.

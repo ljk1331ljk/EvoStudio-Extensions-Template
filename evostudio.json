@@ -5,6 +5,14 @@
   "author": "",
   "items": [
     {
+      "path": "extensions/controller.extension.json",
+      "kind": "extension",
+      "name": "Controller",
+      "about": "Build a controller with buttons, joysticks and sliders on the screen, then program what each one does. Drive your robot from a laptop, tablet or phone.",
+      "version": "c53f30d6776780bfc73c98f368b13c4ea5813962",
+      "size": 5869
+    },
+    {
       "path": "extensions/example.extension.json",
       "kind": "extension",
       "name": "Gripper kit",

@@ -1,0 +1,152 @@
+{
+  "evostudioExtension": 1,
+  "id": "controller",
+  "info": {
+    "name": "Controller",
+    "about": "Build a controller with buttons, joysticks and sliders on the screen, then program what each one does. Drive your robot from a laptop, tablet or phone.",
+    "author": "EvoIDE",
+    "version": "1.0.0",
+    "colour": "#00897B"
+  },
+  "targets": [
+    "spike-pb",
+    "ev3-pb"
+  ],
+  "controller": true,
+  "imports": [
+    "from usys import stdin",
+    "from uselect import poll",
+    "from pybricks.tools import StopWatch"
+  ],
+  "setup": "# The controller: the app sends \"name=value\" lines to the program's input; this reads them.\n_ctl_poll = poll()\n_ctl_poll.register(stdin)\n_ctl_line = \"\"\n_ctl_val = {}\n_ctl_hit = {}\n_ctl_rel = {}\n_ctl_said = {}\n_ctl_when = {}\n_ctl_clock = StopWatch()\n\n\ndef _ctl_take(line):\n    if \"=\" not in line:\n        return\n    name, text = line.split(\"=\", 1)\n    try:\n        if \",\" in text:\n            x, y = text.split(\",\")\n            new = (int(x), int(y))\n        else:\n            new = int(text)\n    except ValueError:\n        return\n    old = _ctl_val.get(name, 0)\n    if isinstance(new, int) and isinstance(old, int):\n        if new and not old:\n            _ctl_hit[name] = True\n        if old and not new:\n            _ctl_rel[name] = True\n    _ctl_val[name] = new\n\n\ndef controller_update():\n    global _ctl_line\n    for _ in range(300):\n        if not _ctl_poll.poll(0):\n            break\n        ch = stdin.buffer.read(1)\n        if not ch:\n            break\n        if ch == b\"\\n\":\n            _ctl_take(_ctl_line)\n            _ctl_line = \"\"\n        elif len(_ctl_line) < 60:\n            _ctl_line += chr(ch[0])\n\n\ndef controller_down(name):\n    return _ctl_val.get(name, 0) != 0\n\n\ndef controller_pressed(name):\n    return _ctl_hit.pop(name, False)\n\n\ndef controller_released(name):\n    return _ctl_rel.pop(name, False)\n\n\ndef controller_value(name):\n    v = _ctl_val.get(name, 0)\n    return v if isinstance(v, int) else 0\n\n\ndef controller_x(name):\n    v = _ctl_val.get(name, 0)\n    return v[0] if isinstance(v, tuple) else 0\n\n\ndef controller_y(name):\n    v = _ctl_val.get(name, 0)\n    return v[1] if isinstance(v, tuple) else 0\n\n\ndef controller_show(name, value):\n    text = str(value)\n    now = _ctl_clock.time()\n    if _ctl_said.get(name) != text and now - _ctl_when.get(name, -1000) >= 100:\n        _ctl_said[name] = text\n        _ctl_when[name] = now\n        print(\"@ctl:\" + name + \"=\" + text)\n",
+  "blocks": [
+    {
+      "id": "run",
+      "shape": "c",
+      "message": "keep listening to the controller",
+      "tooltip": "Put the controller blocks inside. They check the controller again and again, about 100 times a second.",
+      "args": {
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "while True:\n    controller_update()\n{DO}    {await}wait(10)\n"
+    },
+    {
+      "id": "when_pressed",
+      "shape": "c",
+      "message": "when button %CTRL is pressed",
+      "tooltip": "Runs once each time the button is pressed.",
+      "args": {
+        "CTRL": {
+          "type": "control",
+          "kind": "button"
+        },
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "if controller_pressed({CTRL}):\n{DO}"
+    },
+    {
+      "id": "while_held",
+      "shape": "c",
+      "message": "while button %CTRL is held down",
+      "tooltip": "Runs again and again for as long as the button is down.",
+      "args": {
+        "CTRL": {
+          "type": "control",
+          "kind": "button"
+        },
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "if controller_down({CTRL}):\n{DO}"
+    },
+    {
+      "id": "when_released",
+      "shape": "c",
+      "message": "when button %CTRL is let go",
+      "tooltip": "Runs once each time the button is let go.",
+      "args": {
+        "CTRL": {
+          "type": "control",
+          "kind": "button"
+        },
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "if controller_released({CTRL}):\n{DO}"
+    },
+    {
+      "id": "is_down",
+      "shape": "boolean",
+      "message": "button %CTRL is down",
+      "args": {
+        "CTRL": {
+          "type": "control",
+          "kind": "button"
+        }
+      },
+      "python": "controller_down({CTRL})"
+    },
+    {
+      "id": "slider",
+      "shape": "reporter",
+      "message": "slider %CTRL value",
+      "tooltip": "The slider's number, between the ends you chose when you built it.",
+      "args": {
+        "CTRL": {
+          "type": "control",
+          "kind": "slider"
+        }
+      },
+      "python": "controller_value({CTRL})"
+    },
+    {
+      "id": "stick_x",
+      "shape": "reporter",
+      "message": "joystick %CTRL sideways (-100 to 100)",
+      "tooltip": "-100 is all the way left, 100 all the way right, 0 in the middle.",
+      "args": {
+        "CTRL": {
+          "type": "control",
+          "kind": "stick"
+        }
+      },
+      "python": "controller_x({CTRL})"
+    },
+    {
+      "id": "stick_y",
+      "shape": "reporter",
+      "message": "joystick %CTRL forwards (-100 to 100)",
+      "tooltip": "100 is all the way up, -100 all the way down, 0 in the middle.",
+      "args": {
+        "CTRL": {
+          "type": "control",
+          "kind": "stick"
+        }
+      },
+      "python": "controller_y({CTRL})"
+    },
+    {
+      "id": "show",
+      "shape": "stack",
+      "message": "show %VALUE on display %CTRL",
+      "tooltip": "Writes the value on a display of the controller.",
+      "args": {
+        "VALUE": {
+          "type": "value",
+          "default": "0"
+        },
+        "CTRL": {
+          "type": "control",
+          "kind": "display"
+        }
+      },
+      "python": "controller_show({CTRL}, {VALUE})\n"
+    }
+  ]
+}
