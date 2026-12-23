@@ -1,0 +1,73 @@
+{
+  "evostudioExtension": 1,
+  "id": "gripper-kit",
+  "info": {
+    "name": "Gripper kit",
+    "about": "Blocks for a motor-driven gripper: close it until it grips, open it, and keep a number in range.",
+    "author": "EvoIDE",
+    "version": "1.0.0",
+    "colour": "#C2185B"
+  },
+  "targets": ["spike-pb", "ev3-pb"],
+  "imports": [],
+  "setup": "def clamp(value, low, high):\n    return max(low, min(high, value))\n",
+  "blocks": [
+    {
+      "id": "close_gripper",
+      "shape": "stack",
+      "message": "%MOTOR close gripper at %SPEED deg/s until it grips, push at most %POWER %",
+      "args": {
+        "MOTOR": { "type": "object", "class": "Motor" },
+        "SPEED": { "type": "number", "default": 200 },
+        "POWER": { "type": "number", "default": 40 }
+      },
+      "python": "{await}{MOTOR}.run_until_stalled(-{SPEED}, then=Stop.HOLD, duty_limit={POWER})\n",
+      "tooltip": "Turns the motor until the gripper stops against something, then holds it."
+    },
+    {
+      "id": "open_gripper",
+      "shape": "stack",
+      "message": "%MOTOR open gripper by %ANGLE degrees at %SPEED deg/s",
+      "args": {
+        "MOTOR": { "type": "object", "class": "Motor" },
+        "ANGLE": { "type": "number", "default": 90 },
+        "SPEED": { "type": "number", "default": 200 }
+      },
+      "python": "{await}{MOTOR}.run_angle({SPEED}, {ANGLE})\n"
+    },
+    {
+      "id": "clamp",
+      "shape": "reporter",
+      "message": "keep %VALUE between %LOW and %HIGH",
+      "args": {
+        "VALUE": { "type": "number", "default": 150 },
+        "LOW": { "type": "number", "default": 0 },
+        "HIGH": { "type": "number", "default": 100 }
+      },
+      "python": "clamp({VALUE}, {LOW}, {HIGH})"
+    },
+    {
+      "id": "do_times",
+      "shape": "c",
+      "message": "do %TIMES times, pausing %PAUSE ms",
+      "args": {
+        "TIMES": { "type": "number", "default": 3 },
+        "PAUSE": { "type": "number", "default": 200 },
+        "DO": { "type": "statement" }
+      },
+      "python": "for _ in range({TIMES}):\n{DO}    {await}wait({PAUSE})\n"
+    },
+    {
+      "id": "spin",
+      "shape": "stack",
+      "message": "%MOTOR spin %DIRECTION at %SPEED deg/s %WAIT wait for it",
+      "args": {
+        "MOTOR": { "type": "object", "class": "Motor" },
+        "DIRECTION": { "type": "dropdown", "options": [["clockwise", "1"], ["counterclockwise", "-1"]] },
+        "SPEED": { "type": "number", "default": 300 },
+        "WAIT": { "type": "checkbox", "default": true }
+      },
+      "python": "{MOTOR}.run({DIRECTION} * {SPEED})\n{await}wait(500 if {WAIT} else 0)\n"
+    }
+  ]
+}

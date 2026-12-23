@@ -1,0 +1,16 @@
+{
+  "evostudioLibrary": 1,
+  "name": "My EvoIDE extensions",
+  "about": "Blocks for the Pybricks palettes.",
+  "author": "",
+  "items": [
+    {
+      "path": "extensions/example.extension.json",
+      "kind": "extension",
+      "name": "Gripper kit",
+      "about": "Blocks for a motor-driven gripper: close it until it grips, open it, and keep a number in range.",
+      "version": "6cea32b3a41906d363b209351a3f6b1e918ffc7f",
+      "size": 2676
+    }
+  ]
+}
