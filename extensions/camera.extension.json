@@ -1,0 +1,161 @@
+{
+  "evostudioExtension": 1,
+  "id": "camera",
+  "info": {
+    "name": "Camera",
+    "about": "Use the camera of your computer, tablet or phone to find colours, bodies and objects, and make the robot react. The pictures never leave your device.",
+    "author": "EvoIDE",
+    "version": "1.0.0",
+    "colour": "#6D4C41"
+  },
+  "targets": [
+    "spike-pb",
+    "ev3-pb"
+  ],
+  "camera": true,
+  "imports": [
+    "from usys import stdin",
+    "from uselect import poll",
+    "from pybricks.tools import StopWatch"
+  ],
+  "setup": "# The camera: the app sends \"name=found,x,y,width[,left hand,right hand]\" lines to the program's input; this reads them.\n_cam_poll = poll()\n_cam_poll.register(stdin)\n_cam_line = \"\"\n_cam_val = {}\n_cam_when = {}\n_cam_was = {}\n_cam_gone = {}\n_cam_clock = StopWatch()\n\n\ndef _cam_take(line):\n    if \"=\" not in line:\n        return\n    name, text = line.split(\"=\", 1)\n    try:\n        parts = [int(p) for p in text.split(\",\")]\n    except ValueError:\n        return\n    _cam_val[name] = parts\n    _cam_when[name] = _cam_clock.time()\n\n\ndef camera_update():\n    global _cam_line\n    for _ in range(300):\n        if not _cam_poll.poll(0):\n            break\n        ch = stdin.buffer.read(1)\n        if not ch:\n            break\n        if ch == b\"\\n\":\n            _cam_take(_cam_line)\n            _cam_line = \"\"\n        elif len(_cam_line) < 60:\n            _cam_line += chr(ch[0])\n\n\ndef camera_seen(name):\n    # Not seen when the camera says so, or when it has said nothing for a while (it was closed or the link dropped).\n    v = _cam_val.get(name)\n    return v is not None and v[0] != 0 and _cam_clock.time() - _cam_when[name] < 1500\n\n\ndef camera_appeared(name):\n    now = camera_seen(name)\n    was = _cam_was.get(name, False)\n    _cam_was[name] = now\n    return now and not was\n\n\ndef camera_lost(name):\n    now = camera_seen(name)\n    was = _cam_gone.get(name, False)\n    _cam_gone[name] = now\n    return was and not now\n\n\ndef camera_field(name, i):\n    v = _cam_val.get(name)\n    if not camera_seen(name) or len(v) <= i:\n        return 0\n    return v[i]\n\n\ndef camera_x(name):\n    return camera_field(name, 1)\n\n\ndef camera_y(name):\n    return camera_field(name, 2)\n\n\ndef camera_width(name):\n    return camera_field(name, 3)\n\n\ndef camera_hand(name, side):\n    return camera_field(name, 4 if side == \"left\" else 5) != 0\n",
+  "blocks": [
+    {
+      "id": "run",
+      "shape": "c",
+      "message": "keep watching the camera",
+      "tooltip": "Put the camera blocks inside. They look at what the camera sees again and again, about 100 times a second.",
+      "args": {
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "while True:\n    camera_update()\n{DO}    {await}wait(10)\n"
+    },
+    {
+      "id": "when_appears",
+      "shape": "c",
+      "message": "when %CAM comes into view",
+      "tooltip": "Runs once each time the camera starts to see it.",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "any"
+        },
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "if camera_appeared({CAM}):\n{DO}"
+    },
+    {
+      "id": "while_seen",
+      "shape": "c",
+      "message": "while %CAM is in view",
+      "tooltip": "Runs again and again for as long as the camera sees it.",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "any"
+        },
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "if camera_seen({CAM}):\n{DO}"
+    },
+    {
+      "id": "when_lost",
+      "shape": "c",
+      "message": "when %CAM goes out of view",
+      "tooltip": "Runs once each time the camera stops seeing it.",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "any"
+        },
+        "DO": {
+          "type": "statement"
+        }
+      },
+      "python": "if camera_lost({CAM}):\n{DO}"
+    },
+    {
+      "id": "is_seen",
+      "shape": "boolean",
+      "message": "%CAM is in view",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "any"
+        }
+      },
+      "python": "camera_seen({CAM})"
+    },
+    {
+      "id": "sideways",
+      "shape": "reporter",
+      "message": "%CAM sideways (-100 to 100)",
+      "tooltip": "-100 is the left edge of the picture, 100 the right edge, 0 the middle. 0 too when it is not in view.",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "any"
+        }
+      },
+      "python": "camera_x({CAM})"
+    },
+    {
+      "id": "updown",
+      "shape": "reporter",
+      "message": "%CAM up and down (-100 to 100)",
+      "tooltip": "100 is the top of the picture, -100 the bottom, 0 the middle. 0 too when it is not in view.",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "any"
+        }
+      },
+      "python": "camera_y({CAM})"
+    },
+    {
+      "id": "width",
+      "shape": "reporter",
+      "message": "%CAM width (0 to 100)",
+      "tooltip": "How much of the picture's width it takes: big means close. 0 when it is not in view.",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "any"
+        }
+      },
+      "python": "camera_width({CAM})"
+    },
+    {
+      "id": "hand_up",
+      "shape": "boolean",
+      "message": "%CAM %SIDE hand is up",
+      "tooltip": "True when that hand of the person is higher than their shoulder. Left and right are the person's own.",
+      "args": {
+        "CAM": {
+          "type": "camera",
+          "kind": "person"
+        },
+        "SIDE": {
+          "type": "dropdown",
+          "options": [
+            [
+              "left",
+              "left"
+            ],
+            [
+              "right",
+              "right"
+            ]
+          ]
+        }
+      },
+      "python": "camera_hand({CAM}, \"{SIDE}\")"
+    }
+  ]
+}

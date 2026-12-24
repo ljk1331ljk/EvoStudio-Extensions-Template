@@ -5,6 +5,14 @@
   "author": "",
   "items": [
     {
+      "path": "extensions/camera.extension.json",
+      "kind": "extension",
+      "name": "Camera",
+      "about": "Use the camera of your computer, tablet or phone to find colours, bodies and objects, and make the robot react. The pictures never leave your device.",
+      "version": "d1758b42e7f9a73b0e4fa9a67d8a1cbfcc94fc8c",
+      "size": 6101
+    },
+    {
       "path": "extensions/controller.extension.json",
       "kind": "extension",
       "name": "Controller",

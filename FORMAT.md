@@ -105,3 +105,11 @@ joysticks, sliders, displays). An argument `{ "type": "control", "kind": "button
 `slider`, `display` or `any`) is a menu of the controls they built; `{NAME}` is the control's name as a Python text.
 The app sends `name=value` lines to the running program's input (`stdin`); see `extensions/controller.extension.json`
 for the Python that reads them. Not tested on a real hub yet.
+
+## Camera (needs an EvoIDE version that has the Camera window)
+
+`"camera": true` at the top of the file adds a 📷 Camera button where students pick what the device's camera looks for
+(colours, a body, an object). An argument `{ "type": "camera", "kind": "colour" }` (kind: `colour`, `person`, `object` or
+`any`) is a menu of the trackers they made; `{NAME}` is the tracker's name as a Python text. The app sends
+`name=found,x,y,width[,left hand,right hand]` lines to the running program's input (`stdin`); see
+`extensions/camera.extension.json` for the Python that reads them. The pictures stay on the device. Not tested on a real hub yet.
