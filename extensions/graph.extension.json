@@ -1,0 +1,39 @@
+{
+  "evostudioExtension": 1,
+  "id": "graph",
+  "info": {
+    "name": "Graph",
+    "about": "Plots the readings of the robot's sensors and motors over time in a Graph window, and any value your program sends with the graph block. Save the lines as a CSV file for a spreadsheet.",
+    "author": "EvoIDE",
+    "version": "1.0.0",
+    "colour": "#3949AB"
+  },
+  "targets": [
+    "spike-pb",
+    "ev3-pb"
+  ],
+  "graph": true,
+  "imports": [
+    "from pybricks.tools import StopWatch"
+  ],
+  "setup": "# The graph: the program prints \"@graph:name=value\"; the app draws it in the Graph window and keeps it out of the console.\n_gr_clock = StopWatch()\n_gr_last = {}\n\n\ndef graph_value(name, value):\n    now = _gr_clock.time()\n    if now - _gr_last.get(name, -1000) >= 50:\n        _gr_last[name] = now\n        print(\"@graph:\" + name + \"=\" + str(value))\n",
+  "blocks": [
+    {
+      "id": "graph_value",
+      "shape": "stack",
+      "message": "graph %NAME as %VALUE",
+      "tooltip": "Adds a line to the Graph window. Use a name of letters, digits and _ that starts with a letter, like speed or error. At most 20 points a second for each name are sent.",
+      "args": {
+        "NAME": {
+          "type": "text",
+          "default": "speed"
+        },
+        "VALUE": {
+          "type": "value",
+          "default": 0
+        }
+      },
+      "python": "graph_value({NAME}, {VALUE})\n"
+    }
+  ]
+}
