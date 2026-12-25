@@ -10,7 +10,11 @@
       "name": "Camera",
       "about": "Use the camera of your computer, tablet or phone to find colours, bodies and objects, and make the robot react. The pictures never leave your device.",
       "version": "d1758b42e7f9a73b0e4fa9a67d8a1cbfcc94fc8c",
-      "size": 6101
+      "size": 6101,
+      "targets": [
+        "spike-pb",
+        "ev3-pb"
+      ]
     },
     {
       "path": "extensions/controller.extension.json",
@@ -18,7 +22,11 @@
       "name": "Controller",
       "about": "Build a controller with buttons, joysticks and sliders on the screen, then program what each one does. Drive your robot from a laptop, tablet or phone.",
       "version": "c53f30d6776780bfc73c98f368b13c4ea5813962",
-      "size": 5869
+      "size": 5869,
+      "targets": [
+        "spike-pb",
+        "ev3-pb"
+      ]
     },
     {
       "path": "extensions/example.extension.json",
@@ -26,7 +34,11 @@
       "name": "Gripper kit",
       "about": "Blocks for a motor-driven gripper: close it until it grips, open it, and keep a number in range.",
       "version": "6cea32b3a41906d363b209351a3f6b1e918ffc7f",
-      "size": 2676
+      "size": 2676,
+      "targets": [
+        "spike-pb",
+        "ev3-pb"
+      ]
     },
     {
       "path": "extensions/graph.extension.json",
@@ -34,7 +46,11 @@
       "name": "Graph",
       "about": "Plots the readings of the robot's sensors and motors over time in a Graph window, and any value your program sends with the graph block. Save the lines as a CSV file for a spreadsheet.",
       "version": "18074a879e0073aec17099562aa73e2bdbfabb1e",
-      "size": 1412
+      "size": 1412,
+      "targets": [
+        "spike-pb",
+        "ev3-pb"
+      ]
     },
     {
       "path": "extensions/mecanum.extension.json",
@@ -42,7 +58,11 @@
       "name": "Mecanum drive",
       "about": "Four mecanum wheels driven like a DriveBase: set the base up once, then move in any direction, turn, or drive at mixed speeds. Not tested on a real robot yet.",
       "version": "30edf73f484067453fc79ad0abb382b7a0853467",
-      "size": 7313
+      "size": 7313,
+      "targets": [
+        "spike-pb",
+        "ev3-pb"
+      ]
     }
   ]
 }

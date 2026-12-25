@@ -31,6 +31,8 @@ for (const full of walk(root)) {
     ...(s(info.about, 400) ? { about: s(info.about, 400) } : {}),
     version: crypto.createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'), // git's blob id
     size: bytes.length,
+    ...(Array.isArray(d.targets) && d.targets.length ? { targets: d.targets } : {}), // which robots it is for (the app lists it only for those)
+    ...(Array.isArray(d.boards) && d.boards.length ? { boards: d.boards } : {}),
   });
 }
 items.sort((a, b) => a.path.localeCompare(b.path));
