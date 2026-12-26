@@ -3,9 +3,9 @@
   "id": "graph",
   "info": {
     "name": "Graph",
-    "about": "Plots the readings of the robot's sensors and motors over time in a Graph window, and any value your program sends with the graph block. Save the lines as a CSV file for a spreadsheet.",
+    "about": "Graph the variables of your program. Put “graph … as …” in your loop with a variable in it, and the Graph window draws a line, against time or a counter. Save the lines as a CSV file for a spreadsheet.",
     "author": "EvoIDE",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "colour": "#3949AB"
   },
   "targets": [
@@ -16,13 +16,35 @@
   "imports": [
     "from pybricks.tools import StopWatch"
   ],
-  "setup": "# The graph: the program prints \"@graph:name=value\"; the app draws it in the Graph window and keeps it out of the console.\n_gr_clock = StopWatch()\n_gr_last = {}\n\n\ndef graph_value(name, value):\n    now = _gr_clock.time()\n    if now - _gr_last.get(name, -1000) >= 50:\n        _gr_last[name] = now\n        print(\"@graph:\" + name + \"=\" + str(value))\n",
+  "setup": "# The graph: the program prints \"@graph:name=value,x\" lines; the app draws them in the Graph window and keeps them out of the console.\n_gr_clock = StopWatch()\n_gr_last = {}\n_gr_count = {}\n_gr_counter = False\n\n\ndef graph_start(counter):\n    global _gr_counter\n    _gr_counter = counter\n    _gr_clock.reset()\n    _gr_last.clear()\n    _gr_count.clear()\n    print(\"@graph:@mode=\" + (\"counter\" if counter else \"time\"))\n\n\ndef graph_value(name, value):\n    if _gr_counter:\n        n = _gr_count.get(name, 0) + 1\n        _gr_count[name] = n\n        print(\"@graph:\" + name + \"=\" + str(float(value)) + \",\" + str(n))\n        return\n    now = _gr_clock.time()\n    if now - _gr_last.get(name, -1000) >= 50:\n        _gr_last[name] = now\n        print(\"@graph:\" + name + \"=\" + str(float(value)) + \",\" + str(now / 1000))\n",
   "blocks": [
+    {
+      "id": "graph_start",
+      "shape": "stack",
+      "message": "start graph, x axis is %X",
+      "tooltip": "Clears the Graph window and chooses what the lines are drawn against: the time in seconds, or a counter that goes up by one each time a line gets a value. Optional: without it the x axis is time since the program started.",
+      "args": {
+        "X": {
+          "type": "dropdown",
+          "options": [
+            [
+              "time (seconds)",
+              "False"
+            ],
+            [
+              "counter (1, 2, 3 …)",
+              "True"
+            ]
+          ]
+        }
+      },
+      "python": "graph_start({X})\n"
+    },
     {
       "id": "graph_value",
       "shape": "stack",
       "message": "graph %NAME as %VALUE",
-      "tooltip": "Adds a line to the Graph window. Use a name of letters, digits and _ that starts with a letter, like speed or error. At most 20 points a second for each name are sent.",
+      "tooltip": "Adds a point to a line in the Graph window. Put a variable (or any number) in the second slot. Name the line with letters, digits and _, starting with a letter, like speed or error. With time on the x axis at most 20 points a second are sent for each name.",
       "args": {
         "NAME": {
           "type": "text",

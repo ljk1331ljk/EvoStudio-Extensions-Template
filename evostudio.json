@@ -44,9 +44,9 @@
       "path": "extensions/graph.extension.json",
       "kind": "extension",
       "name": "Graph",
-      "about": "Plots the readings of the robot's sensors and motors over time in a Graph window, and any value your program sends with the graph block. Save the lines as a CSV file for a spreadsheet.",
-      "version": "18074a879e0073aec17099562aa73e2bdbfabb1e",
-      "size": 1412,
+      "about": "Graph the variables of your program. Put “graph … as …” in your loop with a variable in it, and the Graph window draws a line, against time or a counter. Save the lines as a CSV file for a spreadsheet.",
+      "version": "89856c33b97f3a0e9bf6b5392c9e95d1ded0bef1",
+      "size": 2690,
       "targets": [
         "spike-pb",
         "ev3-pb"
